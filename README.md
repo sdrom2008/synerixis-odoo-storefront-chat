@@ -27,8 +27,8 @@ Odoo module `synerixis_storefront_chat`. Local project only. Not submitted to Od
 - Module description (`static/description/index.html`, the page shown in the Odoo Apps
   list inside the merchant's own database): names Synerixis Customer Support
   (Synerixis 智能客服) and says buyer messages from several stores arrive in one inbox,
-  AI prepares a draft reply, and the merchant reviews and confirms it before it is sent.
-  It says the module is free and that using the inbox and AI drafts requires a Synerixis
+  AI can reply to buyers automatically.
+  It says the module is free and that using the inbox and AI replies requires a Synerixis
   account. It contains no links.
 - Website settings, block "Synerixis Customer Support (Synerixis 智能客服)": the top of the
   block repeats that description and has two links, "Register a Synerixis account"
