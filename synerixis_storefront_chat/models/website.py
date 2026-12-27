@@ -9,16 +9,55 @@ from odoo.exceptions import ValidationError
 SYNERIXIS_API_BASE = 'https://api.synerixis.com'
 SYNERIXIS_SCRIPT_URL = 'https://api.synerixis.com/static/shoplazza/synerixis-chat.js'
 SYNERIXIS_STYLE_URL = 'https://api.synerixis.com/static/shoplazza/synerixis-chat.css'
-# Intended inbound path for Odoo storefronts. The Synerixis service does not
-# expose this path yet (see README.md, "Inbox delivery").
+# Inbound path for Odoo storefronts. Present in the local Synerixis service;
+# the live service does not serve it until that change is deployed.
 SYNERIXIS_ODOO_CHAT_PATH = '/api/webhook/odoo/chat'
 
 WIDGET_KEY_RE = re.compile(r'^[A-Za-z0-9._-]{8,256}$')
+_KEY_ATTR_RE = re.compile(r"""data-widget-key\s*=\s*["']([^"']+)["']""", re.I)
+_SHOP_ATTR_RE = re.compile(r"""(?<![\w-])data-shop\s*=\s*["']([^"']+)["']""", re.I)
 _LABEL = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
 _HOST_RE = re.compile(r'^(?:' + _LABEL + r'\.)+' + _LABEL + r'$')
 _IPV4_RE = re.compile(r'^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$')
 _PATH_SEG_RE = re.compile(r'^[a-z0-9._~-]+$')
 
+
+
+def extract_widget_key(raw):
+    """Accept a widget key, or a pasted chat script that contains data-widget-key."""
+    if not raw or not isinstance(raw, str):
+        return ''
+    text = raw.strip()
+    if not text or len(text) > 20000:
+        return ''
+    if WIDGET_KEY_RE.match(text):
+        return text
+    match = _KEY_ATTR_RE.search(text)
+    if match:
+        key = match.group(1).strip()
+        if WIDGET_KEY_RE.match(key):
+            return key
+    return ''
+
+
+def extract_shop_from_paste(raw):
+    """Read data-shop from a pasted chat script, normalized. '' when absent."""
+    if not raw or not isinstance(raw, str):
+        return ''
+    match = _SHOP_ATTR_RE.search(raw)
+    if not match:
+        return ''
+    return normalize_shop_identity(match.group(1))
+
+
+def looks_like_store_secret(raw):
+    if not raw or not isinstance(raw, str):
+        return False
+    if re.search(r'consumer[\s_-]*(key|secret)', raw, re.I):
+        return True
+    if re.search(r'(?<![A-Za-z0-9])(ck|cs)_[A-Za-z0-9]{20,}', raw):
+        return True
+    return False
 
 def normalize_shop_identity(value):
     """Return host[:port][/path] in lowercase, without scheme, query or credentials.
@@ -57,6 +96,30 @@ def normalize_shop_identity(value):
 class Website(models.Model):
     _inherit = 'website'
 
+    def _synerixis_normalize_widget_paste(self, vals):
+        raw = vals.get('synerixis_chat_widget_key')
+        if not isinstance(raw, str) or not raw.strip():
+            return vals
+        key = extract_widget_key(raw)
+        if not key:
+            return vals
+        vals = dict(vals)
+        vals['synerixis_chat_widget_key'] = key
+        pasted_shop = extract_shop_from_paste(raw)
+        if pasted_shop and not (vals.get('synerixis_chat_shop') or '').strip():
+            if not self or not any((w.synerixis_chat_shop or '').strip() for w in self):
+                vals['synerixis_chat_shop'] = pasted_shop
+        return vals
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        vals_list = [self._synerixis_normalize_widget_paste(vals) for vals in vals_list]
+        return super().create(vals_list)
+
+    def write(self, vals):
+        vals = self._synerixis_normalize_widget_paste(vals)
+        return super().write(vals)
+
     synerixis_chat_enabled = fields.Boolean(
         string="Show the Synerixis chat button",
         default=False,
@@ -73,12 +136,15 @@ class Website(models.Model):
     @api.constrains('synerixis_chat_widget_key')
     def _check_synerixis_chat_widget_key(self):
         for website in self:
-            key = (website.synerixis_chat_widget_key or '').strip()
-            if key and not WIDGET_KEY_RE.match(key):
+            raw = (website.synerixis_chat_widget_key or '').strip()
+            if raw and looks_like_store_secret(raw):
+                raise ValidationError(_(
+                    "Paste the widget key or the chat script, not a store key or a password."
+                ))
+            if raw and not extract_widget_key(raw):
                 raise ValidationError(_(
                     "The Synerixis widget key may only contain letters, digits, '.', '_' and '-', "
-                    "and must be 8 to 256 characters long. Paste only the widget key, "
-                    "not a store key or a password."
+                    "and must be 8 to 256 characters long. Paste the widget key, or the whole chat script."
                 ))
 
     @api.constrains('synerixis_chat_shop')
@@ -109,10 +175,13 @@ class Website(models.Model):
         """
         self.ensure_one()
         website = self.sudo()
-        key = (website.synerixis_chat_widget_key or '').strip()
-        if not website.synerixis_chat_enabled or not key or not WIDGET_KEY_RE.match(key):
+        raw_key = (website.synerixis_chat_widget_key or '').strip()
+        key = extract_widget_key(raw_key)
+        if not website.synerixis_chat_enabled or not key:
             return False
         shop = website.synerixis_chat_shop_identity()
+        if not shop:
+            shop = extract_shop_from_paste(raw_key)
         if not shop:
             try:
                 from odoo.http import request

@@ -37,7 +37,7 @@
                         <div class="content-group" invisible="not synerixis_chat_enabled">
                             <div class="row mt8">
                                 <label class="col-lg-3 o_light_label" for="synerixis_chat_widget_key" string="Widget key"/>
-                                <field name="synerixis_chat_widget_key" placeholder="Widget key"/>
+                                <field name="synerixis_chat_widget_key" placeholder="Widget key, or the whole chat script"/>
                             </div>
                             <div class="row mt8">
                                 <label class="col-lg-3 o_light_label" for="synerixis_chat_shop" string="Shop address"/>
@@ -45,8 +45,10 @@
                             </div>
                             <div class="text-muted mt8">
                                 The chat button loads its script from the Synerixis service at api.synerixis.com.
-                                Messages sent from an Odoo website do not reach a Synerixis inbox yet:
-                                the Synerixis service has no inbound connection for Odoo.
+                                Paste the widget key, or the whole chat script, from the Synerixis workbench.
+                                Buyer messages reach your Synerixis inbox only after this website is connected in Synerixis
+                                and the Synerixis service that accepts Odoo messages is available.
+                                The live Synerixis service does not accept Odoo messages yet.
                             </div>
                         </div>
                     </setting>

@@ -38,42 +38,24 @@ Odoo module `synerixis_storefront_chat`. Local project only. Not submitted to Od
 
 ## Inbox delivery
 
-Buyer messages from an Odoo website do **not** reach a Synerixis inbox today.
+The local Synerixis service (branch `feat/storefront-site-inbound`, commit `c975b38a`, not merged and not deployed)
+accepts buyer messages from a connected Odoo website.
 
-What was checked, read-only, in the Synerixis main program (`/workspace/Synerixis`):
+The local connection flow:
 
-- There is no Odoo code, Odoo connection type, or Odoo inbound route. A search for
-  "odoo" in the main repository finds no source file.
-- The live service `https://api.synerixis.com/api/webhook/odoo/chat` returns 404.
-- The existing storefront inbound routes are for Shoplazza, Shopify and WooCommerce.
-  `POST /api/webhook/woocommerce/chat` accepts a message only when all of these hold:
-  1. the shop in the message has an active WooCommerce connection
-     (`FindActiveConnectionAsync` looks up platform `WOOCOMMERCE`);
-  2. the `X-Synerixis-Signature` header matches the widget key derived for that
-     WooCommerce connection (`synerixis-widget:v1:woocommerce:<shop>:<connection>`);
-  3. the browser Origin or Referer matches the site bound to that connection.
-- A WooCommerce connection can only be created by binding a site with WooCommerce
-  REST consumer keys (`WooCommerceConnectService.BindAsync` calls
-  `CheckConnectionAsync`). An Odoo website has no such keys.
-- The cross-origin preflight for `/api/webhook/woocommerce/chat` from an unrelated
-  origin returned no `Access-Control-Allow-Origin` header, so a browser on an Odoo
-  domain would not be allowed to post there.
+1. In the Synerixis workbench, open Shops, add Odoo, enter the homepage address, and save.
+   Synerixis returns a widget key for that site.
+2. Paste the widget key, or the whole chat script, into this module's widget key setting.
+3. The storefront widget posts to the path `/api/webhook/odoo/chat`.
+   The chat script signs the message with the widget key and sends `X-Synerixis-Signature`.
+4. The local service accepts the message when the shop is bound on that platform, the signature matches the widget key
+   issued for that binding, and, outside Development, the browser origin matches the bound site.
+   An unbound shop or a wrong signature is rejected.
 
-Because of this, the module points `data-chat-path` at
-`https://api.synerixis.com/api/webhook/odoo/chat`. It does not send Odoo traffic to
-the WooCommerce route, which would be rejected and would mix Odoo shops into the
-WooCommerce platform.
+The live service `https://api.synerixis.com/api/webhook/odoo/chat` still returns 404,
+because the local inbound change is not deployed. A merchant using the live service cannot receive these messages yet.
 
-What is missing before messages can arrive:
-
-1. In the Synerixis service: an Odoo connection, a way for a merchant to connect an
-   Odoo website and get a widget key for it, and an inbound route such as
-   `/api/webhook/odoo/chat` (plus poll and image upload if those should work) that
-   verifies the widget signature and stores the message in the merchant inbox.
-2. Cross-origin access for the connected Odoo website origin on that route.
-3. After that, confirm the path in this module matches the route that was added.
-
-The main program was not changed.
+This module does not send Odoo traffic to the WooCommerce route.
 
 ## Install (local)
 
