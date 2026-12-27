@@ -11,6 +11,7 @@
         'views/res_config_settings_views.xml',
         'views/website_templates.xml',
     ],
+    'images': ['static/description/cover.png'],
     'installable': True,
     'application': False,
     'auto_install': False,
