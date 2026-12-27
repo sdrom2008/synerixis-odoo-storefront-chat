@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_synerixis_chat" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.synerixis.chat</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="website.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='website_settings']" position="after">
+                <block title="Synerixis Customer Support (Synerixis 智能客服)" id="synerixis_chat_settings" invisible="not website_id">
+                    <setting id="synerixis_chat_intro" colspan="2">
+                        <div class="o_synerixis_chat_intro">
+                            <p class="mb-1">
+                                <strong>Synerixis Customer Support (Synerixis 智能客服)</strong>
+                            </p>
+                            <p class="mb-1">
+                                Buyer messages from several stores arrive in one inbox.
+                                AI prepares a draft reply, and you review and confirm it before it is sent.
+                            </p>
+                            <p class="mb-1">
+                                This module is free. Using the inbox and the AI drafts requires a Synerixis account.
+                            </p>
+                            <p class="mb-2">
+                                <a href="https://app.synerixis.com/login?mode=register" target="_blank" rel="noopener noreferrer" role="button"
+                                   class="btn btn-primary btn-sm me-2">Register a Synerixis account</a>
+                                <a href="https://app.synerixis.com/login" target="_blank" rel="noopener noreferrer" role="button"
+                                   class="btn btn-secondary btn-sm">Sign in to Synerixis</a>
+                            </p>
+                            <p class="text-muted mb-0">
+                                After you have an account, connect this store in Synerixis, then enter the widget key below.
+                            </p>
+                        </div>
+                    </setting>
+                    <setting id="synerixis_chat_enabled_setting"
+                             string="Show the chat button"
+                             help="Adds the Synerixis chat button to the pages of the selected website. The button is shown only when a widget key is saved.">
+                        <field name="synerixis_chat_enabled"/>
+                        <div class="content-group" invisible="not synerixis_chat_enabled">
+                            <div class="row mt8">
+                                <label class="col-lg-3 o_light_label" for="synerixis_chat_widget_key" string="Widget key"/>
+                                <field name="synerixis_chat_widget_key" placeholder="Widget key"/>
+                            </div>
+                            <div class="row mt8">
+                                <label class="col-lg-3 o_light_label" for="synerixis_chat_shop" string="Shop address"/>
+                                <field name="synerixis_chat_shop" placeholder="Leave empty to use the website domain"/>
+                            </div>
+                            <div class="text-muted mt8">
+                                The chat button loads its script from the Synerixis service at api.synerixis.com.
+                                Messages sent from an Odoo website do not reach a Synerixis inbox yet:
+                                the Synerixis service has no inbound connection for Odoo.
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>
