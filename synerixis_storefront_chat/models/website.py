@@ -9,8 +9,7 @@ from odoo.exceptions import ValidationError
 SYNERIXIS_API_BASE = 'https://api.synerixis.com'
 SYNERIXIS_SCRIPT_URL = 'https://api.synerixis.com/static/shoplazza/synerixis-chat.js'
 SYNERIXIS_STYLE_URL = 'https://api.synerixis.com/static/shoplazza/synerixis-chat.css'
-# Inbound path for Odoo storefronts. Present in the local Synerixis service;
-# the live service does not serve it until that change is deployed.
+# Inbound path for Odoo storefronts. Served by the live Synerixis service.
 SYNERIXIS_ODOO_CHAT_PATH = '/api/webhook/odoo/chat'
 
 WIDGET_KEY_RE = re.compile(r'^[A-Za-z0-9._-]{8,256}$')
