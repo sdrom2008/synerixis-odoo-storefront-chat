@@ -1,6 +1,6 @@
 # Synerixis Storefront Chat for Odoo
 
-Odoo module `synerixis_storefront_chat`. Local project only. Not submitted to Odoo Apps, not pushed to any repository.
+Odoo module `synerixis_storefront_chat`. This repository is public. The module is not yet listed on Odoo Apps.
 
 ## What the module does
 
